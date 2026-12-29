@@ -5,16 +5,23 @@ export async function bootLang(): Promise<void> {
   const next = resolveLang(readLangPreference(), navigator.languages ?? [navigator.language]);
   if (next === "zh") return;
   try {
-    const [{ EN }, { SERVER_EN }, { createServerTranslator }] = await Promise.all([
-      import("./en.ts"),
-      import("./server-en.ts"),
-      import("./server.ts"),
-    ]);
-    activateLang(next, EN, createServerTranslator(SERVER_EN));
-    document.documentElement.lang = "en";
-    document.querySelector('link[rel="manifest"]')?.setAttribute("href", "/manifest-en.json");
+    const [texts, serverTexts, { createServerTranslator }] =
+      next === "vi"
+        ? await Promise.all([
+            import("./vi.ts").then((m) => m.VI),
+            import("./server-vi.ts").then((m) => m.SERVER_VI),
+            import("./server.ts"),
+          ])
+        : await Promise.all([
+            import("./en.ts").then((m) => m.EN),
+            import("./server-en.ts").then((m) => m.SERVER_EN),
+            import("./server.ts"),
+          ]);
+    activateLang(next, texts, createServerTranslator(serverTexts));
+    document.documentElement.lang = next;
+    document.querySelector('link[rel="manifest"]')?.setAttribute("href", `/manifest-${next}.json`);
   } catch (err) {
     // The console must stay usable without its dictionary.
-    console.warn("[i18n] English texts failed to load:", err);
+    console.warn(`[i18n] ${next} texts failed to load:`, err);
   }
 }

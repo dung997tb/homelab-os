@@ -26,19 +26,19 @@ const audit = (ts: number, category: string, level: string, summary: string, fie
 /** What the visitor just did shows up in the time machine, as it would on a real gateway. */
 export const record = (summary: string, fields?: Record<string, string>): void => audit(Date.now(), "operation", "notice", summary, fields);
 
-const video = t("视频", "Video"), dev = t("开发", "Dev");
-const node1 = t("新加坡 03", "Singapore 03"), node2 = t("东京 01", "Tokyo 01");
-audit(T0 - 26 * 60e3, "operation", "notice", t(`切换代理分组 ${video} -> ${node2}`, `Proxy group ${video} switched to ${node2}`), { from: node1, to: node2 });
-audit(T0 - 3.2 * HOUR, "autopilot", "notice", t(`自动切换 ${video}`, `${video} switched automatically`), { from: node1, to: node2, reason: t("节点连续超时", "Node timed out repeatedly") });
-audit(T0 - 7.4 * HOUR, "wan", "notice", "WAN 探测恢复", { reason: t("中断 4 分钟", "Down for 4 minutes") });
-audit(T0 - 7.4 * HOUR - 4 * 60e3, "wan", "warn", "WAN 连续探测失败", { reason: t("3 次探测无响应", "3 probes unanswered") });
+const video = t("视频", "Video", "Video"), dev = t("开发", "Dev", "Dev");
+const node1 = t("新加坡 03", "Singapore 03", "Singapore 03"), node2 = t("东京 01", "Tokyo 01", "Tokyo 01");
+audit(T0 - 26 * 60e3, "operation", "notice", t(`切换代理分组 ${video} -> ${node2}`, `Proxy group ${video} switched to ${node2}`, `Chuyển nhóm proxy ${video} -> ${node2}`), { from: node1, to: node2 });
+audit(T0 - 3.2 * HOUR, "autopilot", "notice", t(`自动切换 ${video}`, `${video} switched automatically`, `Tự động chuyển ${video}`), { from: node1, to: node2, reason: t("节点连续超时", "Node timed out repeatedly", "Node liên tục quá thời gian chờ") });
+audit(T0 - 7.4 * HOUR, "wan", "notice", "WAN 探测恢复", { reason: t("中断 4 分钟", "Down for 4 minutes", "Gián đoạn 4 phút") });
+audit(T0 - 7.4 * HOUR - 4 * 60e3, "wan", "warn", "WAN 连续探测失败", { reason: t("3 次探测无响应", "3 probes unanswered", "3 lần thăm dò không phản hồi") });
 for (let day = 0; day < 90; day++) {
   const n = 3 + Math.floor(4 * rnd(200, day));
   for (let i = 0; i < n; i++) {
     const ts = T0 - day * DAY - (0.5 + 22 * rnd(201 + i, day)) * HOUR, r = rnd(220 + i, day);
-    if (r < 0.4) audit(ts, "operation", "notice", [t("调整风扇控制策略", "Fan control changed"), t("提交 SQM 带宽队列变更", "SQM bandwidth changed"), t("修改设备别名", "Device renamed"), t("刷新代理规则集 12/12", "Proxy rule sets refreshed 12/12")][i % 4]);
-    else if (r < 0.65) audit(ts, "autopilot", "notice", t(`自动切换 ${i % 2 ? dev : video}`, `${i % 2 ? dev : video} switched automatically`), { from: node1, to: node2, reason: t("节点连续超时", "Node timed out repeatedly") });
-    else if (r < 0.88) { const name = ["jellyfin", "immich-server", "caddy"][i % 3]; audit(ts, "container", "info", t(`容器 ${name} 开始运行`, `Container ${name} started`)); }
+    if (r < 0.4) audit(ts, "operation", "notice", [t("调整风扇控制策略", "Fan control changed", "Đã điều chỉnh chính sách điều khiển quạt"), t("提交 SQM 带宽队列变更", "SQM bandwidth changed", "Đã gửi thay đổi hàng đợi băng thông SQM"), t("修改设备别名", "Device renamed", "Đã sửa bí danh thiết bị"), t("刷新代理规则集 12/12", "Proxy rule sets refreshed 12/12", "Đã làm mới bộ quy tắc proxy 12/12")][i % 4]);
+    else if (r < 0.65) audit(ts, "autopilot", "notice", t(`自动切换 ${i % 2 ? dev : video}`, `${i % 2 ? dev : video} switched automatically`, `Tự động chuyển ${i % 2 ? dev : video}`), { from: node1, to: node2, reason: t("节点连续超时", "Node timed out repeatedly", "Node liên tục quá thời gian chờ") });
+    else if (r < 0.88) { const name = ["jellyfin", "immich-server", "caddy"][i % 3]; audit(ts, "container", "info", t(`容器 ${name} 开始运行`, `Container ${name} started`, `Container ${name} bắt đầu chạy`)); }
     else audit(ts, "wan", "notice", i % 2 ? "PPPoE 重拨" : "IPv6 前缀变化");
   }
 }
@@ -67,7 +67,7 @@ export function timeline(q: URLSearchParams): Record<string, unknown> {
 export function clientAudit(q: URLSearchParams): Record<string, unknown> {
   const now = Date.now(), hours = { "1h": 1, "6h": 6, "24h": 24, "7d": 168, "30d": 720, "90d": 2160 }[q.get("window") ?? ""] ?? 24;
   const d = byMac(q.get("mac")) ?? devices.find((x) => x.ip === q.get("ip"));
-  const proxied = t("香港 02", "Hong Kong 02");
+  const proxied = t("香港 02", "Hong Kong 02", "Hồng Kông 02");
   return {
     ok: true, window: q.get("window"), mac: q.get("mac"), ip: q.get("ip"), retentionDays: 90,
     meta: { firstSeen: sec(now) - 80 * 86400, lastSeen: sec(now), onlineSince: sec(now) - 1200 },

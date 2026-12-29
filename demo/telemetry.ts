@@ -115,8 +115,8 @@ export function telemetry(q: URLSearchParams): Record<string, unknown> {
       historyTx: Array.from({ length: 60 }, (_, i) => round(rate(d, "up", ts - (60 - i) * 2000), 3)),
     })),
     disks: [
-      { id: "nvme-docker", name: t("NVMe 应用盘", "NVMe apps"), model: "NVMe SSD 1TB", mount: "/mnt/nvme", device: "/dev/nvme0n1p4", filesystem: "ext4", role: t("Docker / 应用", "Docker / apps"), usedGb: 318.4, totalGb: 931.5, tempC: 41, readMBs: round(16 * noise(14, ts / 4000)), writeMBs: round(9 * noise(15, ts / 4000)), state: "active" },
-      { id: "sata-data", name: t("数据盘", "Data disk"), model: "SATA SSD 4TB", mount: "/mnt/sata", device: "/dev/sda1", filesystem: "ext4", role: t("影音 / 照片 / 备份", "Media / photos / backups"), usedGb: 2316, totalGb: 3725, tempC: 36, readMBs: round(90 * noise(16, ts / 6000)), writeMBs: round(26 * noise(17, ts / 6000)), state: "active" },
+      { id: "nvme-docker", name: t("NVMe 应用盘", "NVMe apps", "Ổ ứng dụng NVMe"), model: "NVMe SSD 1TB", mount: "/mnt/nvme", device: "/dev/nvme0n1p4", filesystem: "ext4", role: t("Docker / 应用", "Docker / apps", "Docker / ứng dụng"), usedGb: 318.4, totalGb: 931.5, tempC: 41, readMBs: round(16 * noise(14, ts / 4000)), writeMBs: round(9 * noise(15, ts / 4000)), state: "active" },
+      { id: "sata-data", name: t("数据盘", "Data disk", "Ổ dữ liệu"), model: "SATA SSD 4TB", mount: "/mnt/sata", device: "/dev/sda1", filesystem: "ext4", role: t("影音 / 照片 / 备份", "Media / photos / backups", "Media / ảnh / sao lưu"), usedGb: 2316, totalGb: 3725, tempC: 36, readMBs: round(90 * noise(16, ts / 6000)), writeMBs: round(26 * noise(17, ts / 6000)), state: "active" },
     ],
     docker: containers.map((c, i) => ({
       id: c.id, name: c.name, image: c.image, stack: "homelab", status: c.running ? "running" : "exited", uptime: uptime(c, ts), ports: c.ports,

@@ -13,6 +13,7 @@ import { CapsuleSeg, OutlineSeg } from "../../components/v5/UniFiPrimitives";
 const OPTIONS: Array<{ id: LangPreference; label: string }> = [
   { id: "zh", label: "中文" },
   { id: "en", label: "English" },
+  { id: "vi", label: "Tiếng Việt" },
   { id: "auto", label: tr("自动") },
 ];
 

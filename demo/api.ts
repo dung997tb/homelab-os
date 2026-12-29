@@ -16,7 +16,7 @@ const reply = (body: unknown, status = 200): Response =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 /** Says no instead of pretending that something on a router changed. */
 export function refuse(): Response {
-  const error = t("演示站不支持这个操作", "Not available in the demo");
+  const error = t("演示站不支持这个操作", "Not available in the demo", "Demo không hỗ trợ thao tác này");
   toast(error);
   return reply({ ok: false, error }, 403);
 }
@@ -42,11 +42,11 @@ function pauseDevice({ body }: Call): unknown {
   if (body.action === "release") {
     state.paused.delete(d.mac);
     state.lifted.delete(d.mac);
-    history.record(t(`恢复 ${d.name} 上网`, `${d.name} may use the internet again`), { target: d.mac });
+    history.record(t(`恢复 ${d.name} 上网`, `${d.name} may use the internet again`, `Cho ${d.name} truy cập internet trở lại`), { target: d.mac });
   } else {
     const minutes = body.duration === "15m" ? 15 : body.duration === "1h" ? 60 : Infinity;
     state.paused.set(d.mac, { since: Date.now(), until: Date.now() + minutes * 60e3 });
-    history.record(t(`暂停 ${d.name} 上网`, `${d.name} paused`), { target: d.mac });
+    history.record(t(`暂停 ${d.name} 上网`, `${d.name} paused`, `Tạm dừng truy cập internet của ${d.name}`), { target: d.mac });
   }
   return { status: controlStatus() };
 }
@@ -69,7 +69,7 @@ function savePolicy({ body }: Call): unknown {
   const next = { ...body.device, mac, name: d.name, ip: d.ip, policyVersion: (state.policies[i]?.policyVersion ?? 0) + 1, updatedAt: Date.now() } as Policy;
   if (i >= 0) state.policies[i] = next;
   else state.policies.unshift(next);
-  history.record(t(`修改 ${d.name} 的管控`, `Limits for ${d.name} changed`), { target: mac });
+  history.record(t(`修改 ${d.name} 的管控`, `Limits for ${d.name} changed`, `Giới hạn của ${d.name} đã thay đổi`), { target: mac });
   return { ok: true, device: next, kernelApplied: true };
 }
 
@@ -95,7 +95,7 @@ function autopilot(): Record<string, unknown> {
     ok: true, mode: pilot.mode, frozen: false, monthKey: dateOf(T0).slice(0, 7), totalMonthlyMb: 420, totalCapMb: 4000, perHostCapMb: 1500, budgetExhausted: false, busyWindow: false, probing: false, lastLivenessAt: at, lastWarmAt: at,
     hosts: [host("jp", "core"), host("sg", "bulk"), host("us", "core")],
     lanes: Object.entries(LANES).map(([id, group]) => ({ id: id.toLowerCase(), groupName: group, label: group.replace(/^\S+\s/, ""), liveNow: proxies[group].now, recommended: proxies[group].now, wouldSwitch: false, locked: pilot.locked.has(id.toLowerCase()), externalOverride: false })),
-    events: events.map(([hours, target]) => ({ ts: sec(T0 - hours * 3600e3), time: stamp(T0 - hours * 3600e3), kind: "lane_switch", target, from: t("新加坡 03", "Singapore 03"), to: t("东京 01", "Tokyo 01"), reason: t("节点连续超时", "Node timed out repeatedly"), applied: true, closedConns: 6 })),
+    events: events.map(([hours, target]) => ({ ts: sec(T0 - hours * 3600e3), time: stamp(T0 - hours * 3600e3), kind: "lane_switch", target, from: t("新加坡 03", "Singapore 03", "Singapore 03"), to: t("东京 01", "Tokyo 01", "Tokyo 01"), reason: t("节点连续超时", "Node timed out repeatedly", "Node liên tục quá thời gian chờ"), applied: true, closedConns: 6 })),
   };
 }
 
@@ -131,12 +131,12 @@ function diagnose({ q }: Call): unknown {
   const step = (id: string, title: string, summary: string, status = "ok"): Record<string, unknown> => ({ id, title, status, summary });
   return {
     level: paused ? "bad" : "ok",
-    conclusion: paused ? t("这台设备被暂停上网", "This device is paused") : t("各项检查正常", "All checks passed"),
+    conclusion: paused ? t("这台设备被暂停上网", "This device is paused", "Thiết bị này đang bị tạm dừng truy cập internet") : t("各项检查正常", "All checks passed", "Mọi kiểm tra đều bình thường"),
     steps: [
-      step("link", t("连接", "Connection"), d ? t(`${d.name} 在线`, `${d.name} is online`) : t("目标可达", "Target reachable")),
-      step("policy", t("管控", "Controls"), paused ? t("已暂停上网", "Paused") : t("没有限制", "No restrictions"), paused ? "bad" : "ok"),
-      step("dns", "DNS", t("解析正常，3 ms", "Resolved in 3 ms")),
-      step("wan", t("外网", "Internet"), t("线路在线，4 ms", "Online, 4 ms")),
+      step("link", t("连接", "Connection", "Kết nối"), d ? t(`${d.name} 在线`, `${d.name} is online`, `${d.name} đang online`) : t("目标可达", "Target reachable", "Đích có thể tới")),
+      step("policy", t("管控", "Controls", "Kiểm soát"), paused ? t("已暂停上网", "Paused", "Đã tạm dừng truy cập internet") : t("没有限制", "No restrictions", "Không có giới hạn"), paused ? "bad" : "ok"),
+      step("dns", "DNS", t("解析正常，3 ms", "Resolved in 3 ms", "Phân giải tốt, 3 ms")),
+      step("wan", t("外网", "Internet", "Internet"), t("线路在线，4 ms", "Online, 4 ms", "Đường truyền online, 4 ms")),
     ],
   };
 }
@@ -172,7 +172,7 @@ const demoServices: DemoHostService[] = [
     port: 8123,
     proto: "http",
     name: "Home Assistant",
-    note: t("全屋自动化中枢", "Smart home hub"),
+    note: t("全屋自动化中枢", "Smart home hub", "Trung tâm tự động hóa toàn nhà"),
     source: "manual",
     updatedBy: "console",
     revision: 1,
@@ -186,7 +186,7 @@ const demoServices: DemoHostService[] = [
     port: 3773,
     proto: "http",
     name: "Code Server",
-    note: t("由 Agent 部署后自动登记", "Registered by agent after deploy"),
+    note: t("由 Agent 部署后自动登记", "Registered by agent after deploy", "Được Agent tự động đăng ký sau khi triển khai"),
     source: "agent",
     updatedBy: "Studio Agent",
     revision: 2,
@@ -488,7 +488,7 @@ const POST: Record<string, Handler> = {
   "floorplan/pins": ({ body }) => { floorplan.savePins(body.pins ?? body); return floorplan.pinState(); },
   "mihomo/select": ({ body }) => {
     const from = proxies[String(body.group)]?.now ?? "", ok = select(body.group, body.name);
-    if (ok) history.record(t(`切换代理分组 ${body.group} -> ${body.name}`, `Proxy group ${body.group} switched to ${body.name}`), { from, to: String(body.name) });
+    if (ok) history.record(t(`切换代理分组 ${body.group} -> ${body.name}`, `Proxy group ${body.group} switched to ${body.name}`, `Chuyển nhóm proxy ${body.group} -> ${body.name}`), { from, to: String(body.name) });
     return { ok };
   },
   "mihomo/delay": async ({ body }) => { await wait(900); measure(body.group); return { ok: true }; },
@@ -530,7 +530,7 @@ function dockerCall(path: string, method: string): unknown {
   return sleepThen(700, { ok: true }).then((done) => {
     c.running = action !== "stop";
     c.since = Date.now();
-    history.record(t(`容器 ${c.name} ${action === "stop" ? "已停止" : "开始运行"}`, `Container ${c.name} ${action === "stop" ? "stopped" : "started"}`));
+    history.record(t(`容器 ${c.name} ${action === "stop" ? "已停止" : "开始运行"}`, `Container ${c.name} ${action === "stop" ? "stopped" : "started"}`, `Container ${c.name} ${action === "stop" ? "đã dừng" : "bắt đầu chạy"}`));
     return done;
   });
 }
@@ -553,7 +553,7 @@ export async function api(url: URL, init: RequestInit = {}): Promise<Response> {
   if (!handler) {
     if (method !== "GET") return refuse();
     console.error(`[demo] no data for ${path}`);
-    return reply({ ok: false, error: t("演示站没有这项数据", "The demo has no data for this") }, 404);
+    return reply({ ok: false, error: t("演示站没有这项数据", "The demo has no data for this", "Demo không có dữ liệu này") }, 404);
   }
   const res = await handler({ q: url.searchParams, body, signal: init.signal });
   if (init.signal?.aborted) throw new DOMException("Aborted", "AbortError");

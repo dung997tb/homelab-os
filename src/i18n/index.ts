@@ -1,5 +1,6 @@
 /**
- * Bilingual UI text. The Chinese source string is the key, English lives in ./en*.ts.
+ * UI text in Chinese, English and Vietnamese. The Chinese source string is the key,
+ * translations live in ./en*.ts and ./vi*.ts.
  *
  * The language is fixed before any other module is evaluated (see src/main.tsx),
  * so module level constants may call tr() too. Changing it reloads the page.
@@ -7,7 +8,7 @@
 
 import { safeLocalGet, safeLocalSet } from "../lib/storage.ts";
 
-export type Lang = "zh" | "en";
+export type Lang = "zh" | "en" | "vi";
 export type LangPreference = Lang | "auto";
 export type Messages = Readonly<Record<string, string>>;
 export type TextArg = string | number | boolean | null | undefined;
@@ -34,18 +35,19 @@ export function currentLang(): Lang {
 
 /** BCP 47 tag for Intl and toLocaleString. */
 export function localeTag(): string {
-  return lang === "en" ? "en-US" : "zh-CN";
+  return lang === "en" ? "en-US" : lang === "vi" ? "vi-VN" : "zh-CN";
 }
 
 export function readLangPreference(): LangPreference {
   const saved = safeLocalGet(LANG_STORAGE_KEY);
-  return saved === "zh" || saved === "en" ? saved : "auto";
+  return saved === "zh" || saved === "en" || saved === "vi" ? saved : "auto";
 }
 
 export function resolveLang(pref: LangPreference, browserLangs: readonly string[]): Lang {
   if (pref !== "auto") return pref;
   const first = browserLangs[0]?.toLowerCase() ?? "";
-  return first === "" || first.startsWith("zh") ? "zh" : "en";
+  if (first === "" || first.startsWith("zh")) return "zh";
+  return first.startsWith("vi") ? "vi" : "en";
 }
 
 export function saveLangPreference(pref: LangPreference): boolean {
@@ -67,7 +69,7 @@ export function fillText(template: string, args: readonly TextArg[]): string {
   });
 }
 
-/** Translates UI text. `source##hint` separates equal Chinese texts that differ in English. */
+/** Translates UI text. `source##hint` separates equal Chinese texts that differ in translation. */
 export function tr(source: string, ...args: TextArg[]): string {
   const template = lang === "zh" ? source.replace(/##.*$/, "") : (messages[source] ?? source.replace(/##.*$/, ""));
   return fillText(template, args);

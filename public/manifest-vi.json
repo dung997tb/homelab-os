@@ -1,0 +1,63 @@
+{
+  "id": "/",
+  "name": "HomeLab",
+  "short_name": "HomeLab",
+  "description": "Bảng điều khiển router chính và mạng gia đình",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "background_color": "#0f1115",
+  "theme_color": "#12151b",
+  "lang": "vi",
+  "categories": [
+    "utilities",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "/pwa-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Tổng quan mạng",
+      "short_name": "Tổng quan",
+      "url": "/#network"
+    },
+    {
+      "name": "Proxy",
+      "short_name": "Proxy",
+      "url": "/#proxy"
+    },
+    {
+      "name": "Đo tốc độ",
+      "short_name": "Tốc độ",
+      "url": "/#speed"
+    },
+    {
+      "name": "Phần cứng & quạt",
+      "short_name": "Phần cứng",
+      "url": "/#hardware"
+    }
+  ]
+}

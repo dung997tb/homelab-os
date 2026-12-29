@@ -136,7 +136,7 @@ type NotifyConfig struct {
 	Webhook string          `json:"webhook,omitempty"`
 	Token   string          `json:"token,omitempty"`
 	Chat    string          `json:"chat,omitempty"`
-	Lang    string          `json:"lang,omitempty"` // language of outgoing notices, "en" or Chinese
+	Lang    string          `json:"lang,omitempty"` // language of outgoing notices, "en", "vi" or Chinese
 }
 
 func DefaultNotifyConfig() NotifyConfig {
@@ -455,9 +455,31 @@ var noticeEnglish = map[string]string{
 	"发现使用私有 MAC 的陌生设备": "Unknown device with a private MAC found",
 }
 
+// noticeVietnamese covers every label passed to Publish. Records keep the Chinese label.
+var noticeVietnamese = map[string]string{
+	"WAN 断线":           "WAN mất kết nối",
+	"WAN 已恢复":          "WAN đã khôi phục",
+	"公网地址变化":           "Địa chỉ IP công cộng đã thay đổi",
+	"磁盘温度恢复":           "Nhiệt độ đĩa đã về bình thường",
+	"磁盘温度超阈值":          "Nhiệt độ đĩa vượt ngưỡng",
+	"采集已恢复":            "Thu thập dữ liệu đã khôi phục",
+	"采集连续失败":           "Thu thập dữ liệu thất bại liên tục",
+	"配置已自动回滚":          "Cấu hình đã tự động rollback",
+	"测试通知":             "Thông báo thử",
+	"发现未确认设备":          "Phát hiện thiết bị chưa xác nhận",
+	"发现使用私有 MAC 的陌生设备": "Phát hiện thiết bị lạ dùng MAC riêng tư",
+}
+
 func (c *NotifyConfig) localized(label string) string {
-	if en := noticeEnglish[label]; c.Lang == "en" && en != "" {
-		return en
+	switch c.Lang {
+	case "en":
+		if en := noticeEnglish[label]; en != "" {
+			return en
+		}
+	case "vi":
+		if vi := noticeVietnamese[label]; vi != "" {
+			return vi
+		}
 	}
 	return label
 }
@@ -499,7 +521,7 @@ func (n *Notifier) Save(u NotifyUpdate) error {
 	if u.Chat != "" {
 		c.Chat = u.Chat
 	}
-	if u.Lang == "zh" || u.Lang == "en" {
+	if u.Lang == "zh" || u.Lang == "en" || u.Lang == "vi" {
 		c.Lang = u.Lang
 	}
 	if !c.Valid() {

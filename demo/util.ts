@@ -6,9 +6,10 @@ export const HOUR = 3600e3;
 export const DAY = 24 * HOUR;
 
 // Same choice as bootLang(), but available before the dictionary is loaded.
-export const isEn =
-  resolveLang(readLangPreference(), navigator.languages ?? [navigator.language]) === "en";
-export const t = (zh: string, en: string): string => (isEn ? en : zh);
+export const demoLang = resolveLang(readLangPreference(), navigator.languages ?? [navigator.language]);
+export const isEn = demoLang === "en";
+export const isVi = demoLang === "vi";
+export const t = (zh: string, en: string, vi: string = en): string => (isVi ? vi : isEn ? en : zh);
 
 function mix(h: number): number {
   h ^= h >>> 16;

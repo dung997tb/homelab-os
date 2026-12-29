@@ -17,29 +17,36 @@ func TestRescuePageFollowsBrowserLanguage(t *testing.T) {
 	}
 	han := regexp.MustCompile(`\p{Han}`)
 	for _, tc := range []struct {
-		accept  string
-		english bool
-	}{{"", false}, {"zh-CN,zh;q=0.9,en;q=0.8", false}, {"zh-TW", false}, {"*", false}, {"en-US,en;q=0.9,zh;q=0.5", true}, {"de", true},
-		{"en;q=0, zh-CN;q=1", false}, {"zh-CN;q=0.2, en;q=1", true}, {"en;q=0.5, *;q=0.1", true}, {"*, en;q=0.5", false}, {"zh;q=0, *", true}, {"en;q=x", true}, {"fr ; q=0.3 , zh-TW ; q=0.8", false}, {"fr, zh;q=0.8, en;q=0", false}, {"zh-Hans, en;q=0.8, zh;q=0", false}, {"en-GB, zh;q=0.8, en;q=0", true}} {
+		accept string
+		lang   string
+	}{{"", "zh"}, {"zh-CN,zh;q=0.9,en;q=0.8", "zh"}, {"zh-TW", "zh"}, {"*", "zh"}, {"en-US,en;q=0.9,zh;q=0.5", "en"}, {"de", "en"},
+		{"en;q=0, zh-CN;q=1", "zh"}, {"zh-CN;q=0.2, en;q=1", "en"}, {"en;q=0.5, *;q=0.1", "en"}, {"*, en;q=0.5", "zh"}, {"zh;q=0, *", "en"}, {"en;q=x", "en"}, {"fr ; q=0.3 , zh-TW ; q=0.8", "zh"}, {"fr, zh;q=0.8, en;q=0", "zh"}, {"zh-Hans, en;q=0.8, zh;q=0", "zh"}, {"en-GB, zh;q=0.8, en;q=0", "en"},
+		{"vi-VN,vi;q=0.9,en;q=0.8", "vi"}, {"vi", "vi"}, {"vi;q=0.2, en;q=1", "en"}, {"fr, vi;q=0.8, en;q=0", "zh"}} {
 		r := httptest.NewRequest("GET", "/", nil)
 		r.Header.Set("Accept-Language", tc.accept)
-		if got := prefersEnglish(r); got != tc.english {
-			t.Fatalf("%q english = %v", tc.accept, got)
+		if got := rescueLang(r); got != tc.lang {
+			t.Fatalf("%q lang = %v", tc.accept, got)
 		}
 	}
 	for _, change := range []safeops.Pending{{}, {ID: "a", Name: "sqm"}, {ID: "a", Name: "sqm", Ready: true}, {ID: "a", Manual: true}, {ID: "a", Name: "sqm", Restoring: true}} {
 		for _, broken := range []bool{false, true} {
 			for _, ctl := range []View{{}, {Limits: 2, Note: UnsavedLift}, {Unknown: true}} {
-				var en, zh strings.Builder
+				var en, zh, vi strings.Builder
 				data := page{Error: broken, Change: change, Ctl: ctl}
-				if err := rescuePages[true].Execute(&en, data); err != nil {
+				if err := rescuePages["en"].Execute(&en, data); err != nil {
 					t.Fatal(err)
 				}
-				if err := rescuePages[false].Execute(&zh, data); err != nil {
+				if err := rescuePages["zh"].Execute(&zh, data); err != nil {
+					t.Fatal(err)
+				}
+				if err := rescuePages["vi"].Execute(&vi, data); err != nil {
 					t.Fatal(err)
 				}
 				if han.MatchString(en.String()) || !strings.Contains(en.String(), `lang="en"`) {
 					t.Fatalf("Chinese left on the English page:\n%s", en.String())
+				}
+				if han.MatchString(vi.String()) || !strings.Contains(vi.String(), `lang="vi"`) {
+					t.Fatalf("Chinese left on the Vietnamese page:\n%s", vi.String())
 				}
 				if !strings.Contains(zh.String(), "HomeLab 恢复") {
 					t.Fatal("Chinese page changed")
@@ -51,5 +58,16 @@ func TestRescuePageFollowsBrowserLanguage(t *testing.T) {
 		if !han.MatchString(zh) || han.MatchString(en) {
 			t.Fatalf("bad note %q: %q", zh, en)
 		}
+	}
+	for zh, vi := range rescueNotesVi {
+		if !han.MatchString(zh) || han.MatchString(vi) {
+			t.Fatalf("bad note %q: %q", zh, vi)
+		}
+		if _, ok := rescueNotes[zh]; !ok {
+			t.Fatalf("note %q has no English version", zh)
+		}
+	}
+	if len(rescueNotesVi) != len(rescueNotes) {
+		t.Fatal("Vietnamese rescue notes must cover the English ones")
 	}
 }

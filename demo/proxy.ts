@@ -2,21 +2,21 @@ import { devices, online, setMode, state } from "./home.ts";
 import { T0, clock, dateOf, hash, rnd, round, seedOf, t } from "./util.ts";
 
 const PLACES = {
-  hk: ["🇭🇰", t("香港", "Hong Kong"), 38, ["01", "02", "03", "04"].map((n) => t("香港 ", "Hong Kong ") + n)],
-  jp: ["🇯🇵", t("日本", "Japan"), 56, [t("东京 01", "Tokyo 01"), t("东京 02", "Tokyo 02"), t("大阪 01", "Osaka 01")]],
-  sg: ["🇸🇬", t("新加坡", "Singapore"), 64, ["01", "02", "03"].map((n) => t("新加坡 ", "Singapore ") + n)],
-  us: ["🇺🇸", t("美国", "United States"), 142, [t("圣何塞 01", "San Jose 01"), t("洛杉矶 01", "Los Angeles 01"), t("西雅图 01", "Seattle 01"), t("纽约 01", "New York 01")]],
-  de: ["🇩🇪", t("德国", "Germany"), 188, [t("法兰克福 01", "Frankfurt 01"), t("法兰克福 02", "Frankfurt 02")]],
+  hk: ["🇭🇰", t("香港", "Hong Kong", "Hồng Kông"), 38, ["01", "02", "03", "04"].map((n) => t("香港 ", "Hong Kong ", "Hồng Kông ") + n)],
+  jp: ["🇯🇵", t("日本", "Japan", "Nhật Bản"), 56, [t("东京 01", "Tokyo 01", "Tokyo 01"), t("东京 02", "Tokyo 02", "Tokyo 02"), t("大阪 01", "Osaka 01", "Osaka 01")]],
+  sg: ["🇸🇬", t("新加坡", "Singapore", "Singapore"), 64, ["01", "02", "03"].map((n) => t("新加坡 ", "Singapore ", "Singapore ") + n)],
+  us: ["🇺🇸", t("美国", "United States", "Hoa Kỳ"), 142, [t("圣何塞 01", "San Jose 01", "San Jose 01"), t("洛杉矶 01", "Los Angeles 01", "Los Angeles 01"), t("西雅图 01", "Seattle 01", "Seattle 01"), t("纽约 01", "New York 01", "New York 01")]],
+  de: ["🇩🇪", t("德国", "Germany", "Đức"), 188, [t("法兰克福 01", "Frankfurt 01", "Frankfurt 01"), t("法兰克福 02", "Frankfurt 02", "Frankfurt 02")]],
 } as const;
 type Place = keyof typeof PLACES;
 const region = (p: Place): string => `${PLACES[p][0]} ${PLACES[p][1]}`;
 const nodes = (p: Place): string[] => PLACES[p][3].map((n) => `${PLACES[p][0]} ${n}`);
 
-const DEFAULT = t("🚀 默认出口", "🚀 Default");
-const VIDEO = t("🎬 视频", "🎬 Video");
-const DEV = t("💻 开发", "💻 Dev");
-const GAMES = t("🎮 游戏", "🎮 Games");
-const REST = t("🎯 漏网之鱼", "🎯 Others");
+const DEFAULT = t("🚀 默认出口", "🚀 Default", "🚀 Đường ra mặc định");
+const VIDEO = t("🎬 视频", "🎬 Video", "🎬 Video");
+const DEV = t("💻 开发", "💻 Dev", "💻 Dev");
+const GAMES = t("🎮 游戏", "🎮 Games", "🎮 Game");
+const REST = t("🎯 漏网之鱼", "🎯 Others", "🎯 Còn lại");
 const GOOGLE = "🔍 Google", APPLE = "🍎 Apple", MICROSOFT = "🪟 Microsoft";
 export const LANES = { DEFAULT, VIDEO, DEV };
 export const regionName = region;

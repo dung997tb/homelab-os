@@ -65,29 +65,43 @@ func RescueGatewayIP(rescueHost string, site *config.SiteConfig) string {
 
 // rescuePages holds the page per language. Emergencies may start on a device that never opened the
 // console, so the browser's language decides.
-var rescuePages = map[bool]*template.Template{true: parseRescuePage(true), false: parseRescuePage(false)}
+var rescuePages = map[string]*template.Template{
+	"zh": parseRescuePage("zh"),
+	"en": parseRescuePage("en"),
+	"vi": parseRescuePage("vi"),
+}
 
-func parseRescuePage(english bool) *template.Template {
-	pick := func(zh, en string) string {
-		if english {
+func parseRescuePage(lang string) *template.Template {
+	pick := func(zh, en, vi string) string {
+		switch lang {
+		case "en":
 			return en
+		case "vi":
+			return vi
 		}
 		return zh
 	}
-	note := func(text string) string { return rescueText(english, text) }
+	note := func(text string) string { return rescueText(lang, text) }
 	return template.Must(template.New("rescue").Funcs(template.FuncMap{"t": pick, "note": note}).Parse(rescueHTML))
 }
 
-func rescueText(english bool, text string) string {
-	if en := rescueNotes[text]; english && en != "" {
-		return en
+func rescueText(lang, text string) string {
+	switch lang {
+	case "en":
+		if en := rescueNotes[text]; en != "" {
+			return en
+		}
+	case "vi":
+		if vi := rescueNotesVi[text]; vi != "" {
+			return vi
+		}
 	}
 	return text
 }
 
-// prefersEnglish reports whether the browser gets English: when its most wanted language is
-// anything but Chinese. A language refused with q=0 is not used.
-func prefersEnglish(r *http.Request) bool {
+// rescueLang reports the language the browser gets: Chinese, Vietnamese or English. Anything but
+// Chinese or Vietnamese gets English. A language refused with q=0 is not used.
+func rescueLang(r *http.Request) string {
 	best, bestQ := "", 0.0
 	refused := map[string]bool{}
 	for _, item := range strings.Split(r.Header.Get("Accept-Language"), ",") {
@@ -108,16 +122,19 @@ func prefersEnglish(r *http.Request) bool {
 	}
 	switch {
 	case strings.HasPrefix(best, "zh"):
-		return false
+		return "zh"
+	case strings.HasPrefix(best, "vi"):
+		return "vi"
 	case strings.HasPrefix(best, "en"):
-		return true
+		return "en"
 	case refused["en"]:
-		return false
+		return "zh"
 	case refused["zh"]:
-		return true
-	default:
-		return best != "" && best != "*"
+		return "en"
+	case best != "" && best != "*":
+		return "en"
 	}
+	return "zh"
 }
 
 var rescueNotes = map[string]string{
@@ -131,13 +148,24 @@ var rescueNotes = map[string]string{
 	"未能确认限制已解除，请返回重试":                   "Could not confirm that restrictions were lifted. Go back and try again.",
 }
 
-const rescueHTML = `<!doctype html><html lang="{{t "zh-Hans" "en"}}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{t "HomeLab 恢复" "HomeLab Recovery"}}</title><style>body{font:16px system-ui;margin:12vh auto;max-width:26rem;padding:1rem;color-scheme:light dark}h1{font-size:22px}button{border-radius:24px;background:#006fff;color:white;font:inherit;border:0;padding:12px 22px}</style>
-<h1>{{t "HomeLab 恢复" "HomeLab Recovery"}}</h1><p>{{t "独立保护" "Independent guard"}} {{if .Alive}}{{t "正常" "OK"}}{{else}}{{t "未就绪" "not ready"}}{{end}}</p>
-{{if .Error}}<p>{{t "恢复记录异常，请检查网关" "Recovery record error. Check the gateway."}}</p>{{else if .Change.Manual}}<p>{{t "原配置已写回，服务需人工检查" "Previous config restored. Check the service manually."}}</p>{{else if .Change.Restoring}}<p>{{t "正在还原" "Reverting"}} {{.Change.Name}}</p>{{else if .Change.Ready}}<p>{{.Change.Name}} / {{.Change.Remaining}} {{t "秒" "s"}}</p>
-<form action="/undo" method="post"><input type="hidden" name="id" value="{{.Change.ID}}"><button type="submit">{{t "撤销网络变更" "Undo network change"}}</button></form>{{else if .Change.ID}}<p>{{t "正在校验或还原" "Checking or reverting"}} {{.Change.Name}}</p>{{else}}<p>{{t "没有待确认的网络变更" "No pending network change"}}</p>{{end}}
-{{if .Ctl.Unknown}}<p>{{t "设备限制状态未知" "Device restriction state unknown"}}</p>{{else if .Ctl.Limits}}<p>{{t "受限设备" "Restricted devices:"}} {{.Ctl.Limits}}{{t " 台" ""}}</p>{{end}}{{if .Ctl.Note}}<p>{{note .Ctl.Note}}</p>{{end}}
-{{if or .Ctl.Limits .Ctl.Unknown .Ctl.Note}}<form action="/clear" method="post"><button type="submit">{{t "解除全部设备限制" "Lift all device restrictions"}}</button></form>{{end}}</html>`
+var rescueNotesVi = map[string]string{
+	UnsavedLift:          "Thay đổi chưa được lưu. Giới hạn cũ có thể quay lại sau khi khởi động lại.",
+	"变更已失效或正在处理":         "Thay đổi không còn hiệu lực hoặc đang được xử lý",
+	"还原未完成，请检查状态":        "Khôi phục chưa xong. Hãy kiểm tra trạng thái.",
+	"管控未运行":              "Kiểm soát thiết bị chưa chạy",
+	"正在处理另一项变更，请重试":      "Một thay đổi khác đang được xử lý. Hãy thử lại.",
+	"限制已全部解除，管理入口保护未能保留": "Đã gỡ mọi giới hạn, nhưng không giữ được lớp bảo vệ lối vào quản trị",
+	"限制已全部解除，管理入口保护未能保留；" + UnsavedLift: "Đã gỡ mọi giới hạn, nhưng không giữ được lớp bảo vệ lối vào quản trị. Thay đổi chưa được lưu. Giới hạn cũ có thể quay lại sau khi khởi động lại.",
+	"未能确认限制已解除，请返回重试":                   "Chưa xác nhận được giới hạn đã gỡ. Hãy quay lại và thử lại.",
+}
+
+const rescueHTML = `<!doctype html><html lang="{{t "zh-Hans" "en" "vi"}}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{t "HomeLab 恢复" "HomeLab Recovery" "Khôi phục HomeLab"}}</title><style>body{font:16px system-ui;margin:12vh auto;max-width:26rem;padding:1rem;color-scheme:light dark}h1{font-size:22px}button{border-radius:24px;background:#006fff;color:white;font:inherit;border:0;padding:12px 22px}</style>
+<h1>{{t "HomeLab 恢复" "HomeLab Recovery" "Khôi phục HomeLab"}}</h1><p>{{t "独立保护" "Independent guard" "Lớp bảo vệ độc lập"}} {{if .Alive}}{{t "正常" "OK" "bình thường"}}{{else}}{{t "未就绪" "not ready" "chưa sẵn sàng"}}{{end}}</p>
+{{if .Error}}<p>{{t "恢复记录异常，请检查网关" "Recovery record error. Check the gateway." "Bản ghi khôi phục có lỗi. Hãy kiểm tra gateway."}}</p>{{else if .Change.Manual}}<p>{{t "原配置已写回，服务需人工检查" "Previous config restored. Check the service manually." "Cấu hình gốc đã được ghi lại. Hãy kiểm tra dịch vụ thủ công."}}</p>{{else if .Change.Restoring}}<p>{{t "正在还原" "Reverting" "Đang khôi phục"}} {{.Change.Name}}</p>{{else if .Change.Ready}}<p>{{.Change.Name}} / {{.Change.Remaining}} {{t "秒" "s" "giây"}}</p>
+<form action="/undo" method="post"><input type="hidden" name="id" value="{{.Change.ID}}"><button type="submit">{{t "撤销网络变更" "Undo network change" "Hoàn tác thay đổi mạng"}}</button></form>{{else if .Change.ID}}<p>{{t "正在校验或还原" "Checking or reverting" "Đang kiểm tra hoặc khôi phục"}} {{.Change.Name}}</p>{{else}}<p>{{t "没有待确认的网络变更" "No pending network change" "Không có thay đổi mạng nào đang chờ xác nhận"}}</p>{{end}}
+{{if .Ctl.Unknown}}<p>{{t "设备限制状态未知" "Device restriction state unknown" "Chưa rõ trạng thái giới hạn thiết bị"}}</p>{{else if .Ctl.Limits}}<p>{{t "受限设备" "Restricted devices:" "Thiết bị bị giới hạn:"}} {{.Ctl.Limits}}{{t " 台" "" ""}}</p>{{end}}{{if .Ctl.Note}}<p>{{note .Ctl.Note}}</p>{{end}}
+{{if or .Ctl.Limits .Ctl.Unknown .Ctl.Note}}<form action="/clear" method="post"><button type="submit">{{t "解除全部设备限制" "Lift all device restrictions" "Gỡ mọi giới hạn thiết bị"}}</button></form>{{end}}</html>`
 
 // RescueHandler returns the HTTP handler for the local LAN TLS rescue page.
 func RescueHandler(s *safeops.Store, cfg RescueConfig) http.Handler {
@@ -174,11 +202,11 @@ func RescueHandler(s *safeops.Store, cfg RescueConfig) http.Handler {
 			id := r.PostFormValue("id")
 			p, err := s.Pending()
 			if err != nil || id == "" || id != p.ID || !p.Ready {
-				httpx.WriteAPIError(w, http.StatusConflict, httpx.CodeConflict, rescueText(prefersEnglish(r), "变更已失效或正在处理"))
+				httpx.WriteAPIError(w, http.StatusConflict, httpx.CodeConflict, rescueText(rescueLang(r), "变更已失效或正在处理"))
 				return
 			}
 			if err = s.Recover(id); err != nil {
-				httpx.WriteAPIError(w, http.StatusConflict, httpx.CodeConflict, rescueText(prefersEnglish(r), "还原未完成，请检查状态"))
+				httpx.WriteAPIError(w, http.StatusConflict, httpx.CodeConflict, rescueText(rescueLang(r), "还原未完成，请检查状态"))
 				return
 			}
 			http.Redirect(w, r, "/", http.StatusSeeOther)
@@ -195,7 +223,7 @@ func RescueHandler(s *safeops.Store, cfg RescueConfig) http.Handler {
 		}
 		alive := cfg.GuardianAlive != nil && cfg.GuardianAlive()
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_ = rescuePages[prefersEnglish(r)].Execute(w, struct {
+		_ = rescuePages[rescueLang(r)].Execute(w, struct {
 			Alive, Error bool
 			Change       safeops.Pending
 			Ctl          View

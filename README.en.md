@@ -9,7 +9,7 @@
 
 A self-hosted console for a home gateway running OpenWrt. See what every device is doing, control it, and change the network without locking yourself out. One Go program and one web page, no external database, no cloud account.
 
-[中文](README.md) | English
+[中文](README.md) | English | [Tiếng Việt](README.vi.md)
 
 **[Live demo](https://homelab-os.yizhe.me)**: all data is made up. Click anything, a reload resets it.
 
@@ -25,7 +25,7 @@ A self-hosted console for a home gateway running OpenWrt. See what every device 
 - **Host services and AI access**: register LAN services under each device or gateway, with scoped API tokens, an opt-in stateless MCP endpoint (`/mcp`), and standard Agent Skills (see [`docs/AI_ADAPTATION.md`](docs/AI_ADAPTATION.md))
 - **Safe changes**: every network change is backed up first. A separate guard process rolls it back unless you confirm, and `:4443` stays open as a rescue page
 
-It works on phones and desktops, in English and Chinese, light and dark.
+It works on phones and desktops, in Chinese, English and Vietnamese, light and dark.
 
 ## Before you install
 

@@ -1,6 +1,6 @@
 # Install
 
-[中文](INSTALL.md) | English
+[中文](INSTALL.md) | English | [Tiếng Việt](INSTALL.vi.md)
 
 You need Go 1.26, Node.js 26, pnpm and python3 on your computer, and SSH key access to `root` on the gateway.
 

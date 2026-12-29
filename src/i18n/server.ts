@@ -1,4 +1,4 @@
-/** Turns the agent's Chinese messages into English by matching them against known templates. */
+/** Turns the agent's Chinese messages into the UI language by matching them against known templates. */
 
 import { fillText, type Messages } from "./index.ts";
 
@@ -40,11 +40,11 @@ const CACHE_LIMIT = 2000;
 interface Template {
   pattern: RegExp;
   order: number[];
-  english: string;
+  translated: string;
   nested: Readonly<Record<number, "text" | readonly string[]>>;
 }
 
-function compile(source: string, english: string): Template {
+function compile(source: string, translated: string): Template {
   const order: number[] = [];
   const body = source
     .split(/(\{\d+\})/)
@@ -55,7 +55,7 @@ function compile(source: string, english: string): Template {
       return "(.+?)";
     })
     .join("");
-  return { pattern: new RegExp(`^${body}$`, "s"), order, english, nested: Object.hasOwn(NESTED, source) ? NESTED[source] : {} };
+  return { pattern: new RegExp(`^${body}$`, "s"), order, translated, nested: Object.hasOwn(NESTED, source) ? NESTED[source] : {} };
 }
 
 export function createServerTranslator(dict: Messages): (text: string) => string {
@@ -68,7 +68,7 @@ export function createServerTranslator(dict: Messages): (text: string) => string
 
   const known = (text: string): string | undefined => {
     if (Object.hasOwn(dict, text)) return dict[text];
-    for (const { pattern, order, english, nested } of templates) {
+    for (const { pattern, order, translated, nested } of templates) {
       const match = pattern.exec(text);
       if (!match) continue;
       const args: string[] = [];
@@ -77,7 +77,7 @@ export function createServerTranslator(dict: Messages): (text: string) => string
         const allowed = nested[slot];
         args[slot] = allowed === "text" || allowed?.includes(text) ? translate(text) : text;
       });
-      return fillText(english, args);
+      return fillText(translated, args);
     }
     return undefined;
   };

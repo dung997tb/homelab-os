@@ -416,7 +416,7 @@ func RescueClear(w http.ResponseWriter, r *http.Request, rescueHost string) {
 	}
 	c := rescueCtl.Load()
 	if c == nil {
-		httpx.WriteAPIError(w, http.StatusServiceUnavailable, httpx.CodeServiceUnavailable, rescueText(prefersEnglish(r), "管控未运行"))
+		httpx.WriteAPIError(w, http.StatusServiceUnavailable, httpx.CodeServiceUnavailable, rescueText(rescueLang(r), "管控未运行"))
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 10*time.Second)
@@ -434,15 +434,15 @@ func RescueClear(w http.ResponseWriter, r *http.Request, rescueHost string) {
 	releasePending := c.deps.Policy6 != nil && c.deps.Policy6().ReleasePending
 	switch {
 	case errors.Is(err, ErrBusy):
-		httpx.WriteAPIError(w, http.StatusServiceUnavailable, httpx.CodeBusy, rescueText(prefersEnglish(r), "正在处理另一项变更，请重试"))
+		httpx.WriteAPIError(w, http.StatusServiceUnavailable, httpx.CodeBusy, rescueText(rescueLang(r), "正在处理另一项变更，请重试"))
 	case errors.Is(err, ErrGuardLost) && !saved:
-		httpx.WriteAPIError(w, http.StatusConflict, httpx.CodeConflict, rescueText(prefersEnglish(r), "限制已全部解除，管理入口保护未能保留；"+UnsavedLift))
+		httpx.WriteAPIError(w, http.StatusConflict, httpx.CodeConflict, rescueText(rescueLang(r), "限制已全部解除，管理入口保护未能保留；"+UnsavedLift))
 	case errors.Is(err, ErrGuardLost):
-		httpx.WriteAPIError(w, http.StatusConflict, httpx.CodeConflict, rescueText(prefersEnglish(r), "限制已全部解除，管理入口保护未能保留"))
+		httpx.WriteAPIError(w, http.StatusConflict, httpx.CodeConflict, rescueText(rescueLang(r), "限制已全部解除，管理入口保护未能保留"))
 	case releasePending:
-		httpx.WriteAPIError(w, http.StatusConflict, httpx.CodeConflict, rescueText(prefersEnglish(r), UnsavedLift))
+		httpx.WriteAPIError(w, http.StatusConflict, httpx.CodeConflict, rescueText(rescueLang(r), UnsavedLift))
 	case err != nil:
-		httpx.WriteAPIError(w, http.StatusConflict, httpx.CodeConflict, rescueText(prefersEnglish(r), "未能确认限制已解除，请返回重试"))
+		httpx.WriteAPIError(w, http.StatusConflict, httpx.CodeConflict, rescueText(rescueLang(r), "未能确认限制已解除，请返回重试"))
 	default:
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 	}

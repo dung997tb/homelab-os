@@ -1,6 +1,6 @@
 # 安装
 
-中文 | [English](INSTALL.en.md)
+中文 | [English](INSTALL.en.md) | [Tiếng Việt](INSTALL.vi.md)
 
 电脑上需要 Go 1.26、Node.js 26、pnpm、python3，并能用 SSH 密钥登录网关的 `root`。
 
